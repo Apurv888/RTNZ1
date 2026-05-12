@@ -67,10 +67,34 @@ export default function Home() {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [formState, setFormState] = useState<'idle' | 'sending' | 'success'>('idle');
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setFormState('sending');
-    setTimeout(() => setFormState('success'), 1500);
+    const formData = new FormData(e.currentTarget);
+    
+    // Customize subject
+    const selectedSubject = formData.get('subject_selection');
+    if (selectedSubject) {
+      formData.set('subject', `Inquiry - ${selectedSubject}`);
+      formData.delete('subject_selection');
+    }
+
+    try {
+      const response = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        body: formData
+      });
+      const data = await response.json();
+      if (data.success) {
+        setFormState('success');
+      } else {
+        console.error("Form submission failed", data);
+        setFormState('idle');
+      }
+    } catch (err) {
+      console.error("Error submitting form", err);
+      setFormState('idle');
+    }
   };
 
   return (
@@ -163,9 +187,12 @@ export default function Home() {
       <section className="relative z-20 -mt-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8 md:p-12">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 text-center md:text-left">
-             <div className="md:pr-8 md:border-r border-slate-100">
-               <h3 className="text-2xl font-black text-slate-800 mb-2 uppercase tracking-wide">Patience & Safety</h3>
-               <p className="text-slate-600 font-medium">We ensure a smooth and stress-free experience by tailoring every lesson to your pace.</p>
+             <div className="md:pr-8 md:border-r border-slate-100 flex md:flex-col items-center md:items-start gap-4">
+               <div className="bg-green-100 p-3 rounded-xl"><ShieldCheck className="w-8 h-8 text-green-500" /></div>
+               <div>
+                 <h4 className="font-black text-slate-800 uppercase tracking-widest text-sm mb-1">Patience & Safety</h4>
+                 <p className="text-sm text-slate-500 font-medium">We ensure a smooth and stress-free experience by tailoring every lesson to your pace.</p>
+               </div>
              </div>
              <div className="md:px-4 md:border-r border-slate-100 flex md:flex-col items-center md:items-start gap-4">
                <div className="bg-orange-100 p-3 rounded-xl"><Award className="w-8 h-8 text-orange-500" /></div>
@@ -477,43 +504,46 @@ export default function Home() {
               
               {formState === 'success' ? (
                 <div className="text-center py-16">
-                  <div className="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6">
-                    <CheckCircle2 className="w-10 h-10" />
+                  <div className="w-24 h-24 bg-green-50 text-green-500 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
+                    <CheckCircle2 className="w-12 h-12" />
                   </div>
-                  <h4 className="text-2xl font-black text-slate-800 mb-2">Message Received!</h4>
-                  <p className="text-slate-600 font-medium">We'll get back to you within 24 hours.</p>
-                  <button onClick={() => setFormState('idle')} className="mt-8 text-orange-600 font-bold uppercase tracking-widest text-sm hover:underline">
+                  <h4 className="text-3xl font-black text-slate-800 mb-3">Form submitted successfully</h4>
+                  <p className="text-lg text-slate-600 font-medium">Thank you! We will be in touch with you soon!</p>
+                  <button onClick={() => setFormState('idle')} className="mt-8 text-orange-500 font-black uppercase tracking-widest text-sm hover:text-orange-600 transition-colors">
                     Send another message
                   </button>
                 </div>
               ) : (
                 <form onSubmit={handleFormSubmit} className="space-y-6">
+                  <input type="hidden" name="access_key" value="c74aee77-b711-4249-82c8-7bebebfb05e8" />
+                  <input type="checkbox" name="botcheck" className="hidden" style={{ display: 'none' }} />
+
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
                        <label className="text-xs font-black text-slate-500 uppercase tracking-widest ml-1">Your Name *</label>
-                       <input required type="text" className="w-full bg-slate-50 border-none rounded-xl px-5 py-4 focus:ring-2 focus:ring-orange-500 focus:bg-white transition-all text-sm font-medium outline-none" placeholder="First Last" />
+                       <input required name="name" type="text" className="w-full bg-slate-50 border-none rounded-xl px-5 py-4 focus:ring-2 focus:ring-orange-500 focus:bg-white transition-all text-sm font-medium outline-none" placeholder="First Last" />
                     </div>
                     <div className="space-y-2">
                        <label className="text-xs font-black text-slate-500 uppercase tracking-widest ml-1">Your Email *</label>
-                       <input required type="email" className="w-full bg-slate-50 border-none rounded-xl px-5 py-4 focus:ring-2 focus:ring-orange-500 focus:bg-white transition-all text-sm font-medium outline-none" placeholder="email@address.com" />
+                       <input required name="email" type="email" className="w-full bg-slate-50 border-none rounded-xl px-5 py-4 focus:ring-2 focus:ring-orange-500 focus:bg-white transition-all text-sm font-medium outline-none" placeholder="email@address.com" />
                     </div>
                     <div className="space-y-2">
                        <label className="text-xs font-black text-slate-500 uppercase tracking-widest ml-1">Phone Number *</label>
-                       <input required type="tel" className="w-full bg-slate-50 border-none rounded-xl px-5 py-4 focus:ring-2 focus:ring-orange-500 focus:bg-white transition-all text-sm font-medium outline-none" placeholder="+64 --- ---" />
+                       <input required name="phone" type="tel" pattern="^(?:\+?64|0)[2-9]\d{7,9}$" title="Please enter a valid NZ phone number (e.g., 021 123 4567 or +64 21 123 4567)" className="w-full bg-slate-50 border-none rounded-xl px-5 py-4 focus:ring-2 focus:ring-orange-500 focus:bg-white transition-all text-sm font-medium outline-none" placeholder="e.g. 021 123 4567" />
                     </div>
                     <div className="space-y-2">
                        <label className="text-xs font-black text-slate-500 uppercase tracking-widest ml-1">Subject *</label>
-                       <select className="w-full bg-slate-50 border-none rounded-xl px-5 py-4 focus:ring-2 focus:ring-orange-500 focus:bg-white transition-all text-sm font-medium outline-none text-slate-600">
-                         <option>General Enquiry</option>
-                         <option>Book Learner Lesson</option>
-                         <option>Restricted Test Prep</option>
-                         <option>Full Licence Final</option>
+                       <select required name="subject_selection" className="w-full bg-slate-50 border-none rounded-xl px-5 py-4 focus:ring-2 focus:ring-orange-500 focus:bg-white transition-all text-sm font-medium outline-none text-slate-600">
+                         <option value="General Enquiry">General Enquiry</option>
+                         <option value="Book Learner Lesson">Book Learner Lesson</option>
+                         <option value="Restricted Test Prep">Restricted Test Prep</option>
+                         <option value="Full Licence Final">Full Licence Final</option>
                        </select>
                     </div>
                   </div>
                   <div className="space-y-2">
                      <label className="text-xs font-black text-slate-500 uppercase tracking-widest ml-1">Your Message *</label>
-                     <textarea required rows={4} className="w-full bg-slate-50 border-none rounded-xl px-5 py-4 focus:ring-2 focus:ring-orange-500 focus:bg-white transition-all text-sm font-medium outline-none resize-none" placeholder="Tell us about your driving goals..." />
+                     <textarea required name="message" rows={4} className="w-full bg-slate-50 border-none rounded-xl px-5 py-4 focus:ring-2 focus:ring-orange-500 focus:bg-white transition-all text-sm font-medium outline-none resize-none" placeholder="Tell us about your driving goals..." />
                   </div>
                   
                   <div className="pt-2 flex justify-end">
